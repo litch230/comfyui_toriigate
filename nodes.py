@@ -507,15 +507,6 @@ class ToriiGateCaptioner:
         show_generation_progress=False,
         seed=0,
     ):
-        if len(toriigate_model) >= 6:
-            model, processor, device, max_pixels_mp, keep_model_alive, cache_key = toriigate_model
-        else:
-            model, processor, device, max_pixels_mp = toriigate_model
-            keep_model_alive = True
-            cache_key = None
-
-        _ensure_model_on_device(model, device)
-
         resolved_device = _resolve_device(device)
         torch_dtype = _resolve_dtype(dtype)
         cache_key = (model_path, resolved_device, dtype)
@@ -537,9 +528,7 @@ class ToriiGateCaptioner:
                 f"[ToriiGate] Loading model '{load_path}' on {resolved_device} "
                 f"with dtype {dtype}."
             )
-            import time
             start_time = time.perf_counter()
-            import torch
             model = Qwen3_5ForConditionalGeneration.from_pretrained(
                 load_path,
                 torch_dtype=torch_dtype,
@@ -603,7 +592,7 @@ class ToriiGateCaptioner:
             )
         ]
         inputs = processor(text=texts, images=[img_pil], return_tensors="pt")
-        inputs = {key: value.to(device) for key, value in inputs.items()}
+        inputs = {key: value.to(resolved_device) for key, value in inputs.items()}
 
         if seed != 0:
             torch.manual_seed(int(seed))
